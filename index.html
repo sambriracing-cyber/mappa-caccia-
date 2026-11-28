@@ -3,469 +3,380 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mappa Caccia Offline</title>
+  <title>Mappa Caccia</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body, html { height: 100%; width: 100%; overflow: hidden; background: #111; }
     #map { height: 100%; width: 100%; z-index: 1; }
 
-    /* Etichette fisse stile Google Earth */
-    .caccia-label {
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 13px;
-      text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 2px 4px rgba(0,0,0,0.9);
-      white-space: nowrap;
-      pointer-events: none;
-    }
-    .caccia-label::before { display: none !important; }
-
-    /* Barra superiore */
     .top-bar {
       position: fixed; top: 10px; left: 10px; right: 10px; z-index: 1000;
-      display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none;
+      display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none;
     }
     .top-bar > * { pointer-events: auto; }
-    .pill-btn {
-      background: rgba(20, 24, 28, 0.9); color: #fff; border: 1px solid rgba(255,255,255,0.2);
-      padding: 8px 12px; border-radius: 20px; font-size: 13px; font-weight: 600;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.4); cursor: pointer; display: flex; align-items: center; gap: 5px;
-    }
-    .pill-btn:active { transform: scale(0.96); }
-    .pill-btn.active { background: #2e7d32; border-color: #66bb6a; }
 
-    /* Pulsanti flottanti destra */
-    .fab-group {
-      position: fixed; right: 12px; bottom: 28px; z-index: 1000;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    .fab {
-      width: 50px; height: 50px; border-radius: 50%; border: none;
-      background: rgba(20, 24, 28, 0.92); color: #fff; font-size: 22px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5); cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      border: 1px solid rgba(255,255,255,0.2);
-    }
-    .fab.primary { background: #1976d2; }
-    .fab:active { transform: scale(0.94); }
-
-    /* Modale aggiunta punto */
-    .modal-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
-      z-index: 2000; align-items: flex-end; justify-content: center;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: #1c2126; color: #fff; width: 100%; max-width: 480px;
-      border-radius: 18px 18px 0 0; padding: 18px;
-      box-shadow: 0 -4px 20px rgba(0,0,0,0.6);
-    }
-    .modal h3 { font-size: 16px; margin-bottom: 12px; }
-    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-    .chip {
-      padding: 7px 12px; border-radius: 16px; border: 1px solid #444;
-      background: #2a3138; color: #fff; font-size: 13px; cursor: pointer;
-    }
-    .chip.selected { background: #1976d2; border-color: #64b5f6; font-weight: 700; }
-    .color-dot {
-      width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; cursor: pointer;
-    }
-    .color-dot.selected { border-color: #fff; transform: scale(1.12); }
-    input[type="text"] {
-      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #444;
-      background: #111518; color: #fff; font-size: 15px; margin-bottom: 12px;
-    }
-    .modal-actions { display: flex; gap: 8px; }
     .btn {
-      flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 700; font-size: 14px; cursor: pointer;
+      background: rgba(24, 24, 27, 0.9); color: #fff; border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px; padding: 8px 11px; font-size: 13px; font-weight: 600;
+      cursor: pointer; backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,0.4);
     }
-    .btn-save { background: #2e7d32; color: #fff; }
-    .btn-cancel { background: #37414a; color: #ddd; }
+    .btn.active { background: #eab308; color: #111; border-color: #facc15; }
 
-    /* Barra stato download offline */
-    #statusBanner {
-      display: none; position: fixed; bottom: 90px; left: 12px; right: 74px; z-index: 1500;
-      background: rgba(20,24,28,0.95); color: #fff; padding: 10px 14px; border-radius: 12px;
-      font-size: 13px; border: 1px solid #4caf50;
+    .filter-panel {
+      position: fixed; top: 92px; left: 10px; right: 10px; z-index: 1000;
+      background: rgba(24, 24, 27, 0.94); color: #fff; border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px; padding: 10px; display: none; flex-direction: column; gap: 8px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.55); max-width: 460px;
     }
+    .filter-panel.open { display: flex; }
+
+    .filter-row { display: flex; gap: 6px; align-items: center; }
+    .filter-input {
+      flex: 1; background: #27272a; color: #fff; border: 1px solid #3f3f46;
+      border-radius: 8px; padding: 8px 10px; font-size: 14px; outline: none;
+    }
+    .filter-input:focus { border-color: #eab308; }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+    .chip-btn {
+      background: #27272a; color: #e4e4e7; border: 1px solid #3f3f46;
+      border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip-btn.on { background: #22c55e; color: #052e16; border-color: #4ade80; }
+    .filter-count { font-size: 12px; color: #a1a1aa; }
+
+    #banner {
+      position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); z-index: 1000;
+      background: rgba(20, 20, 23, 0.92); color: #fff; padding: 8px 14px; border-radius: 10px;
+      font-size: 13px; display: none; box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+    }
+
+    .caccia-label {
+      background: transparent !important; border: none !important; box-shadow: none !important;
+      color: #ffffff; font-weight: 700; font-size: 12px;
+      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 4px #000;
+      white-space: nowrap;
+    }
+    .hide-labels .caccia-label { display: none !important; }
   </style>
 </head>
 <body>
-
   <div class="top-bar">
-    <button class="pill-btn" onclick="downloadOfflineArea()">📥 Salva Mappa Offline</button>
-    <label class="pill-btn" style="cursor:pointer;">
-      📂 Carica Confini/KML
-      <input type="file" id="fileInput" accept=".geojson,.json,.kml" style="display:none" onchange="handleFileUpload(event)" />
-    </label>
-    <button class="pill-btn" onclick="exportBackup()">💾 Esporta Backup</button>
-    <button class="pill-btn" id="toggleLayersBtn" onclick="togglePolygons()">🟨 Confini: ON</button>
+    <button class="btn" id="btnOffline">Salva Mappa Offline</button>
+    <button class="btn" id="btnLoad">Carica Confini/KML</button>
+    <button class="btn" id="btnExport">Esporta Backup</button>
+    <button class="btn active" id="btnBoundaries">Confini: ON</button>
+    <button class="btn" id="btnFilterToggle">Filtro</button>
   </div>
 
-  <div id="statusBanner"></div>
-  <div id="map"></div>
-
-  <div class="fab-group">
-    <button class="fab" title="Centra su GPS" onclick="centerOnGPS()">🎯</button>
-    <button class="fab primary" title="Segna qui (GPS)" onclick="openAddModalAtGPS()">📍</button>
-  </div>
-
-  <!-- Modale Nuovo Segnaposto -->
-  <div class="modal-backdrop" id="pinModal">
-    <div class="modal">
-      <h3>Nuovo Segnaposto</h3>
-      <div class="chip-row" id="speciesChips">
-        <div class="chip selected" onclick="selectSpecies(this, 'fagiano')">Fagiano</div>
-        <div class="chip" onclick="selectSpecies(this, 'fagiana')">Fagiana</div>
-        <div class="chip" onclick="selectSpecies(this, 'lepre')">Lepre</div>
-        <div class="chip" onclick="selectSpecies(this, 'beccaccia')">Beccaccia</div>
-        <div class="chip" onclick="selectSpecies(this, 'cinghiale')">Cinghiale</div>
-      </div>
-      <input type="text" id="pinLabelInput" placeholder="Es. fagiano 28/11/26" />
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
-        <span style="font-size:13px; color:#bbb;">Colore Pin:</span>
-        <div class="color-dot selected" data-color="#1e88e5" style="background:#1e88e5;" onclick="selectColor(this)"></div>
-        <div class="color-dot" data-color="#e53935" style="background:#e53935;" onclick="selectColor(this)"></div>
-        <div class="color-dot" data-color="#fdd835" style="background:#fdd835;" onclick="selectColor(this)"></div>
-        <div class="color-dot" data-color="#43a047" style="background:#43a047;" onclick="selectColor(this)"></div>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-cancel" onclick="closeModal()">Annulla</button>
-        <button class="btn btn-save" onclick="saveNewPin()">Salva Punto</button>
-      </div>
+  <div class="filter-panel" id="filterPanel">
+    <div class="filter-row">
+      <input type="text" id="filterText" class="filter-input" placeholder="Filtra specie, data o nota (es. fagiano, 17/10/26)..." />
+      <button class="chip-btn" id="btnClearFilter">Reset</button>
+    </div>
+    <div class="chip-row">
+      <button class="chip-btn" id="btnToggleLabels">Etichette: ON</button>
+      <button class="chip-btn" id="btnHideUntitled">Nascondi "senza titolo"</button>
+      <span class="filter-count" id="filterCount"></span>
     </div>
   </div>
 
+  <input type="file" id="fileInput" accept=".kml,.kmz,.geojson,.json" multiple style="display:none;" />
+  <div id="banner"></div>
+  <div id="map"></div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
   <script>
-    // --- 1. DATABASE LOCALE OFFLINE (IndexedDB per tessere satellitari) ---
-    const DB_NAME = 'CacciaMapOfflineDB';
-    const STORE_TILES = 'tiles';
-    let db;
+    const map = L.map('map', { zoomControl: true }).setView([43.23, 10.55], 12);
 
-    function initDB() {
-      return new Promise((resolve) => {
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-          e.target.result.createObjectStore(STORE_TILES);
-        };
-        req.onsuccess = (e) => { db = e.target.result; resolve(); };
-      });
-    }
-
-    function saveTileToDB(key, blob) {
-      return new Promise((resolve) => {
-        if (!db) return resolve();
-        const tx = db.transaction(STORE_TILES, 'readwrite');
-        tx.objectStore(STORE_TILES).put(blob, key);
-        tx.oncomplete = () => resolve();
-      });
-    }
-
-    function getTileFromDB(key) {
-      return new Promise((resolve) => {
-        if (!db) return resolve(null);
-        const tx = db.transaction(STORE_TILES, 'readonly');
-        const req = tx.objectStore(STORE_TILES).get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => resolve(null);
-      });
-    }
-
-    // --- 2. LAYER SATELLITARE CON CACHE OFFLINE AUTOMATICA ---
-    const OfflineEsriLayer = L.TileLayer.extend({
+    const OfflineTileLayer = L.TileLayer.extend({
       createTile: function (coords, done) {
         const tile = document.createElement('img');
-        tile.crossOrigin = 'Anonymous';
+        tile.alt = '';
+        tile.setAttribute('role', 'presentation');
         const url = this.getTileUrl(coords);
-        const key = `${coords.z}_${coords.x}_${coords.y}`;
+        const key = `${coords.z}/${coords.x}/${coords.y}`;
 
         getTileFromDB(key).then((blob) => {
           if (blob) {
             tile.src = URL.createObjectURL(blob);
             done(null, tile);
           } else {
-            fetch(url)
-              .then(r => r.blob())
-              .then(b => {
-                saveTileToDB(key, b);
-                tile.src = URL.createObjectURL(b);
-                done(null, tile);
-              })
-              .catch(() => {
-                tile.src = url;
-                done(null, tile);
-              });
+            tile.onload = () => done(null, tile);
+            tile.onerror = () => done(null, tile);
+            tile.src = url;
           }
+        }).catch(() => {
+          tile.src = url;
+          done(null, tile);
         });
         return tile;
       }
     });
 
-    // --- 3. INIZIALIZZAZIONE MAPPA (Centrata zona Cecina/Rosignano) ---
-    const map = L.map('map', { zoomControl: false }).setView([43.315, 10.525], 13);
-    const satLayer = new OfflineEsriLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, attribution: 'Esri Satellite' }
-    ).addTo(map);
-
-    // Strade e nomi località semitrasparenti sopra il satellite
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19, opacity: 0.7
+    new OfflineTileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 18,
+      attribution: 'Leaflet | Esri Satellite'
     }).addTo(map);
 
-    // --- 4. GPS IN TEMPO REALE ---
-    let gpsMarker = null;
-    let currentPos = null;
-
-    if ('geolocation' in navigator) {
-      navigator.geolocation.watchPosition(
-        (pos) => {
-          currentPos = [pos.coords.latitude, pos.coords.longitude];
-          if (!gpsMarker) {
-            gpsMarker = L.circleMarker(currentPos, {
-              radius: 8, fillColor: '#00e5ff', color: '#fff', weight: 2, fillOpacity: 1
-            }).addTo(map);
-          } else {
-            gpsMarker.setLatLng(currentPos);
-          }
-        },
-        (err) => console.warn('GPS:', err.message),
-        { enableHighAccuracy: true, maximumAge: 5000 }
-      );
-    }
-
-    function centerOnGPS() {
-      if (currentPos) map.setView(currentPos, 16);
-      else alert('Attesa segnale GPS...');
-    }
-
-    // --- 5. GESTIONE CONFINI (Poligoni Cacciabili / ZRV) ---
-    let boundariesLayer = L.geoJSON(null, {
-      style: (feature) => {
-        const name = (feature.properties?.name || feature.properties?.tipo || '').toLowerCase();
-        const isVietata = name.includes('zrv') || name.includes('zrc') || name.includes('divieto') || name.includes('oasi');
-        return {
-          color: isVietata ? '#76ff03' : '#ffd600', // Verde acceso ZRV, Giallo confini libera
-          weight: 2.5,
-          fillColor: isVietata ? '#76ff03' : '#ffd600',
-          fillOpacity: isVietata ? 0.12 : 0.06
+    let db;
+    function initDB() {
+      return new Promise((resolve) => {
+        const req = indexedDB.open('MappaCacciaDB', 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('tiles')) d.createObjectStore('tiles');
         };
-      },
-      onEachFeature: (feature, layer) => {
-        if (feature.properties && feature.properties.name) {
-          layer.bindTooltip(feature.properties.name, { permanent: true, direction: 'center', className: 'caccia-label' });
-        }
-      }
-    }).addTo(map);
-
-    let polygonsVisible = true;
-    function togglePolygons() {
-      polygonsVisible = !polygonsVisible;
-      if (polygonsVisible) map.addLayer(boundariesLayer);
-      else map.removeLayer(boundariesLayer);
-      document.getElementById('toggleLayersBtn').innerText = polygonsVisible ? '🟨 Confini: ON' : '🟨 Confini: OFF';
-    }
-
-    // Carica confini salvati in memoria all'avvio
-    function loadSavedBoundaries() {
-      const saved = localStorage.getItem('caccia_boundaries');
-      if (saved) {
-        try { boundariesLayer.addData(JSON.parse(saved)); } catch (e) {}
-      }
-    }
-
-    // --- 6. SEGNAPOSTO CON ETICHETTE FISSE (Stile Google Earth) ---
-    let pins = JSON.parse(localStorage.getItem('caccia_pins') || '[]');
-    let markersGroup = L.layerGroup().addTo(map);
-    let pendingLatLng = null;
-    let selectedSpecies = 'fagiano';
-    let selectedColor = '#1e88e5';
-
-    function getTodayShort() {
-      const d = new Date();
-      const dd = String(d.getDate()).padStart(2, '0');
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const yy = String(d.getFullYear()).slice(-2);
-      return `${dd}/${mm}/${yy}`;
-    }
-
-    function createPinIcon(color) {
-      return L.divIcon({
-        className: '',
-        html: `<svg width="28" height="36" viewBox="0 0 24 32" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,0.8))">
-          <path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z" fill="${color}" stroke="#fff" stroke-width="1.5"/>
-          <circle cx="12" cy="11" r="4" fill="#fff"/>
-        </svg>`,
-        iconSize: [28, 36],
-        iconAnchor: [14, 36]
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = () => resolve(null);
       });
+    }
+
+    function getTileFromDB(key) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction('tiles', 'readonly');
+        const req = tx.objectStore('tiles').get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function saveTileToDB(key, blob) {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction('tiles', 'readwrite');
+        tx.objectStore('tiles').put(blob, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    const boundariesLayer = L.layerGroup().addTo(map);
+    const pinsLayer = L.layerGroup().addTo(map);
+    let boundariesVisible = true;
+    let labelsVisible = true;
+    let hideUntitled = false;
+    let filterQuery = '';
+
+    let allPins = JSON.parse(localStorage.getItem('caccia_pins') || '[]');
+    let savedGeoJSON = JSON.parse(localStorage.getItem('caccia_geojson') || '[]');
+
+    function showBanner(msg, duration = 2500) {
+      const b = document.getElementById('banner');
+      b.innerText = msg;
+      b.style.display = 'block';
+      clearTimeout(b._t);
+      if (duration > 0) b._t = setTimeout(() => { b.style.display = 'none'; }, duration);
+    }
+
+    function renderBoundaries() {
+      boundariesLayer.clearLayers();
+      if (!boundariesVisible) return;
+      savedGeoJSON.forEach((gj) => {
+        L.geoJSON(gj, {
+          style: (feat) => ({
+            color: (feat && feat.properties && feat.properties.stroke) || '#facc15',
+            weight: 2.5,
+            fillOpacity: 0.12
+          }),
+          onEachFeature: (feat, layer) => {
+            const name = (feat && feat.properties && (feat.properties.name || feat.properties.NOME)) || '';
+            if (name) {
+              layer.bindTooltip(name, { permanent: true, direction: 'center', className: 'caccia-label' });
+            }
+          }
+        }).addTo(boundariesLayer);
+      });
+    }
+
+    function matchesFilter(pin) {
+      const title = String(pin.name || pin.title || '').trim();
+      if (hideUntitled && (!title || title.toLowerCase().includes('senza titolo'))) {
+        return false;
+      }
+      if (!filterQuery) return true;
+      const haystack = `${title} ${pin.species || ''} ${pin.date || ''} ${pin.note || ''}`.toLowerCase();
+      return haystack.includes(filterQuery.toLowerCase());
     }
 
     function renderPins() {
-      markersGroup.clearLayers();
-      pins.forEach((p, index) => {
-        const m = L.marker([p.lat, p.lng], { icon: createPinIcon(p.color) });
-        m.bindTooltip(p.label, {
+      pinsLayer.clearLayers();
+      let shown = 0;
+
+      allPins.forEach((pin, idx) => {
+        if (!matchesFilter(pin)) return;
+        shown++;
+        const lat = pin.lat;
+        const lng = pin.lng;
+        if (typeof lat !== 'number' || typeof lng !== 'number') return;
+
+        const labelText = pin.name || pin.title || 'Segnaposto';
+        const marker = L.circleMarker([lat, lng], {
+          radius: 7,
+          fillColor: '#facc15',
+          color: '#111',
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.95
+        });
+
+        marker.bindTooltip(labelText, {
           permanent: true,
-          direction: 'right',
-          offset: [10, -20],
+          direction: 'top',
+          offset: [0, -6],
           className: 'caccia-label'
         });
-        m.on('click', () => {
-          if (confirm(`Eliminare il segnaposto "${p.label}"?`)) {
-            pins.splice(index, 1);
-            localStorage.setItem('caccia_pins', JSON.stringify(pins));
-            renderPins();
-          }
-        });
-        markersGroup.addLayer(m);
+
+        marker.bindPopup(`<b>${labelText}</b><br>${pin.date || ''}<br><small>${pin.note || ''}</small>`);
+        marker.on('click', () => marker.openPopup());
+        marker.addTo(pinsLayer);
       });
+
+      document.getElementById('filterCount').innerText = `Visibili: ${shown} / ${allPins.length}`;
     }
 
-    // Tocco sulla mappa per aggiungere un punto
-    map.on('click', (e) => {
-      pendingLatLng = e.latlng;
-      openModal();
+    function parseKMLToGeoJSON(kmlText) {
+      const doc = new DOMParser().parseFromString(kmlText, 'text/xml');
+      const placemarks = Array.from(doc.getElementsByTagName('Placemark'));
+      const features = [];
+      const newPins = [];
+
+      placemarks.forEach((pm) => {
+        const nameEl = pm.getElementsByTagName('name')[0];
+        const name = nameEl ? nameEl.textContent.trim() : '';
+        const descEl = pm.getElementsByTagName('description')[0];
+        const note = descEl ? descEl.textContent.trim() : '';
+
+        const pointCoord = pm.getElementsByTagName('Point')[0]?.getElementsByTagName('coordinates')[0]?.textContent.trim();
+        if (pointCoord) {
+          const [lng, lat] = pointCoord.split(',').map(Number);
+          if (!isNaN(lat) && !isNaN(lng)) {
+            newPins.push({ name, note, lat, lng, date: new Date().toLocaleDateString('it-IT') });
+          }
+          return;
+        }
+
+        const polyCoords = pm.getElementsByTagName('Polygon')[0]?.getElementsByTagName('coordinates')[0]?.textContent.trim();
+        if (polyCoords) {
+          const ring = polyCoords.split(/\s+/).map((pair) => {
+            const [lng, lat] = pair.split(',').map(Number);
+            return [lng, lat];
+          }).filter((c) => !isNaN(c[0]) && !isNaN(c[1]));
+
+          if (ring.length >= 3) {
+            features.push({
+              type: 'Feature',
+              properties: { name },
+              geometry: { type: 'Polygon', coordinates: [ring] }
+            });
+          }
+        }
+      });
+
+      if (newPins.length) {
+        allPins = allPins.concat(newPins);
+        localStorage.setItem('caccia_pins', JSON.stringify(allPins));
+      }
+
+      return { type: 'FeatureCollection', features };
+    }
+
+    document.getElementById('btnFilterToggle').addEventListener('click', () => {
+      const panel = document.getElementById('filterPanel');
+      const btn = document.getElementById('btnFilterToggle');
+      panel.classList.toggle('open');
+      btn.classList.toggle('active');
     });
 
-    function openAddModalAtGPS() {
-      if (!currentPos) { alert('Posizione GPS non ancora agganciata.'); return; }
-      pendingLatLng = { lat: currentPos[0], lng: currentPos[1] };
-      openModal();
-    }
-
-    function openModal() {
-      document.getElementById('pinLabelInput').value = `${selectedSpecies} ${getTodayShort()}`;
-      document.getElementById('pinModal').classList.add('open');
-    }
-
-    function closeModal() {
-      document.getElementById('pinModal').classList.remove('open');
-    }
-
-    function selectSpecies(el, sp) {
-      document.querySelectorAll('#speciesChips .chip').forEach(c => c.classList.remove('selected'));
-      el.classList.add('selected');
-      selectedSpecies = sp;
-      document.getElementById('pinLabelInput').value = `${sp} ${getTodayShort()}`;
-    }
-
-    function selectColor(el) {
-      document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
-      el.classList.add('selected');
-      selectedColor = el.dataset.color;
-    }
-
-    function saveNewPin() {
-      const label = document.getElementById('pinLabelInput').value.trim();
-      if (!label || !pendingLatLng) return;
-      pins.push({ lat: pendingLatLng.lat, lng: pendingLatLng.lng, label, color: selectedColor });
-      localStorage.setItem('caccia_pins', JSON.stringify(pins));
+    document.getElementById('filterText').addEventListener('input', (e) => {
+      filterQuery = e.target.value.trim();
       renderPins();
-      closeModal();
-    }
+    });
 
-    // --- 7. IMPORTAZIONE FILE (KML di Google Earth o GeoJSON di QGIS) ---
-    function handleFileUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        let geojson;
+    document.getElementById('btnClearFilter').addEventListener('click', () => {
+      filterQuery = '';
+      hideUntitled = false;
+      document.getElementById('filterText').value = '';
+      document.getElementById('btnHideUntitled').classList.remove('on');
+      renderPins();
+    });
+
+    document.getElementById('btnToggleLabels').addEventListener('click', (e) => {
+      labelsVisible = !labelsVisible;
+      document.body.classList.toggle('hide-labels', !labelsVisible);
+      e.target.innerText = labelsVisible ? 'Etichette: ON' : 'Etichette: OFF';
+      e.target.classList.toggle('on', !labelsVisible);
+    });
+
+    document.getElementById('btnHideUntitled').addEventListener('click', (e) => {
+      hideUntitled = !hideUntitled;
+      e.target.classList.toggle('on', hideUntitled);
+      renderPins();
+    });
+
+    document.getElementById('btnBoundaries').addEventListener('click', (e) => {
+      boundariesVisible = !boundariesVisible;
+      e.target.innerText = boundariesVisible ? 'Confini: ON' : 'Confini: OFF';
+      e.target.classList.toggle('active', boundariesVisible);
+      renderBoundaries();
+    });
+
+    document.getElementById('btnLoad').addEventListener('click', () => {
+      document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+      for (const file of Array.from(e.target.files || [])) {
+        const text = await file.text();
         if (file.name.toLowerCase().endsWith('.kml')) {
-          const dom = new DOMParser().parseFromString(e.target.result, 'text/xml');
-          geojson = toGeoJSON.kml(dom);
+          const fc = parseKMLToGeoJSON(text);
+          if (fc.features.length) savedGeoJSON.push(fc);
         } else {
-          geojson = JSON.parse(e.target.result);
+          savedGeoJSON.push(JSON.parse(text));
         }
+      }
+      localStorage.setItem('caccia_geojson', JSON.stringify(savedGeoJSON));
+      renderBoundaries();
+      renderPins();
+      showBanner('Dati caricati');
+    });
 
-        const polygons = { type: 'FeatureCollection', features: [] };
-        geojson.features.forEach(f => {
-          if (f.geometry.type === 'Point') {
-            const [lng, lat] = f.geometry.coordinates;
-            pins.push({
-              lat, lng,
-              label: f.properties?.name || 'Punto',
-              color: '#fdd835'
-            });
-          } else {
-            polygons.features.push(f);
-          }
-        });
-
-        if (polygons.features.length > 0) {
-          boundariesLayer.addData(polygons);
-          const allData = boundariesLayer.toGeoJSON();
-          localStorage.setItem('caccia_boundaries', JSON.stringify(allData));
-          map.fitBounds(boundariesLayer.getBounds());
-        }
-        localStorage.setItem('caccia_pins', JSON.stringify(pins));
-        renderPins();
-        alert(`Importazione completata: ${polygons.features.length} confini e ${pins.length} segnaposto.`);
-      };
-      reader.readAsText(file);
-    }
-
-    // --- 8. ESPORTAZIONE BACKUP ---
-    function exportBackup() {
-      const data = {
-        type: 'FeatureCollection',
-        features: [
-          ...boundariesLayer.toGeoJSON().features,
-          ...pins.map(p => ({
-            type: 'Feature',
-            properties: { name: p.label, color: p.color },
-            geometry: { type: 'Point', coordinates: [p.lng, p.lat] }
-          }))
-        ]
-      };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const data = JSON.stringify({ pins: allPins, geojson: savedGeoJSON }, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `backup_caccia_${getTodayShort().replace(/\//g, '-')}.geojson`;
+      a.href = url;
+      a.download = 'backup-mappa-caccia.json';
       a.click();
-    }
+      URL.revokeObjectURL(url);
+    });
 
-    // --- 9. SCARICAMENTO MASSIVO MAPPA OFFLINE DELL'AREA INQUADRATA ---
-    async function downloadOfflineArea() {
+    document.getElementById('btnOffline').addEventListener('click', async () => {
+      const zoom = map.getZoom();
       const bounds = map.getBounds();
-      const minZoom = Math.max(12, map.getZoom());
-      const maxZoom = 17; // Ottimo dettaglio satellitare senza saturare la memoria
+      const lat2tile = (lat, z) => Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * Math.pow(2, z));
+      const lon2tile = (lon, z) => Math.floor((lon + 180) / 360 * Math.pow(2, z));
+
+      const xMin = lon2tile(bounds.getWest(), zoom);
+      const xMax = lon2tile(bounds.getEast(), zoom);
+      const yMin = lat2tile(bounds.getNorth(), zoom);
+      const yMax = lat2tile(bounds.getSouth(), zoom);
+
       const urls = [];
-
-      function long2tile(lon, zoom) { return Math.floor((lon + 180) / 360 * Math.pow(2, zoom)); }
-      function lat2tile(lat, zoom) { return Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * Math.pow(2, zoom)); }
-
-      for (let z = minZoom; z <= maxZoom; z++) {
-        const x1 = long2tile(bounds.getWest(), z);
-        const x2 = long2tile(bounds.getEast(), z);
-        const y1 = lat2tile(bounds.getNorth(), z);
-        const y2 = lat2tile(bounds.getSouth(), z);
-        for (let x = x1; x <= x2; x++) {
-          for (let y = y1; y <= y2; y++) {
-            urls.push({
-              key: `${z}_${x}_${y}`,
-              url: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
-            });
-          }
+      for (let x = xMin; x <= xMax; x++) {
+        for (let y = yMin; y <= yMax; y++) {
+          urls.push({
+            key: `${zoom}/${x}/${y}`,
+            url: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${y}/${x}`
+          });
         }
       }
 
-      if (urls.length > 2500) {
-        alert(`Area troppo vasta (${urls.length} tessere). Zooma un po' di più sulla zona di caccia prima di scaricare.`);
-        return;
-      }
-
-      const banner = document.getElementById('statusBanner');
-      banner.style.display = 'block';
       let done = 0;
-
+      const banner = document.getElementById('banner');
       for (const item of urls) {
         const existing = await getTileFromDB(item.key);
         if (!existing) {
@@ -473,19 +384,19 @@
             const res = await fetch(item.url);
             const blob = await res.blob();
             await saveTileToDB(item.key, blob);
-          } catch (e) {}
+          } catch (err) {}
         }
         done++;
         if (done % 15 === 0 || done === urls.length) {
-          banner.innerText = `Download mappa offline: ${Math.round((done / urls.length) * 100)}% (${done}/${urls.length})`;
+          banner.style.display = 'block';
+          banner.innerText = `Download mappa: ${done}/${urls.length}`;
         }
       }
-      setTimeout(() => { banner.style.display = 'none'; }, 2500);
-    }
+      setTimeout(() => { banner.style.display = 'none'; }, 1500);
+    });
 
-    // Avvio
     initDB().then(() => {
-      loadSavedBoundaries();
+      renderBoundaries();
       renderPins();
     });
   </script>
